@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "created": "2026-12-11T12:57:33",
+  "serial": "emulator-5554",
+  "package": "com.bxzyvn.gg",
+  "activity": "com.happyhour.unitybridge.UnityPlayerSDKActivity",
+  "screen": [
+    1440,
+    2560
+  ],
+  "steps": [],
+  "final": "final.png"
+}

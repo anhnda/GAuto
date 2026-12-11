@@ -2,13 +2,18 @@
 from __future__ import annotations
 
 import argparse
+import datetime
 import os
+import queue
 import sys
 import time
 
 import cv2
 
 from .adb import AdbError, Device
+from .draft import draft_to_script
+from .recorder import (RecordSession, TouchStream, calibrate_from, find_touch_device,
+                       load_calib, save_calib)
 from .runner import Runner
 from .script import ScriptError, load_script
 from .vision import Matcher, StateSpec
@@ -122,6 +127,68 @@ def cmd_locate(args) -> int:
     return 0
 
 
+def cmd_calibrate(args) -> int:
+    dev = Device(args.serial)
+    frame = dev.capture()
+    h, w = frame.shape[:2]
+    td = find_touch_device(dev.serial)
+    print("Thiết bị cảm ứng: %s (%s), màn hình game %dx%d" % (td.name, td.path, w, h))
+    print("Khoảng toạ độ thô: X %d..%d, Y %d..%d" % (td.xmin, td.xmax, td.ymin, td.ymax))
+    q = queue.Queue()
+    ts = TouchStream(dev.serial, td, q.put, tty=args.tty)
+    ts.start()
+    got = []
+    try:
+        for label in ("TRÊN-TRÁI", "TRÊN-PHẢI", "DƯỚI-TRÁI"):
+            print("\nClick sát góc %s của màn hình game trong BlueStacks..." % label)
+            g = q.get(timeout=90)
+            got.append(g)
+            print("   nhận được toạ độ thô (%d, %d)" % g.raw_down)
+    except queue.Empty:
+        print("Không nhận được cú chạm nào trong 90 giây. Thử thêm --tty, hoặc kiểm tra bằng "
+              "`adb shell getevent -lt`. Nhớ click vào vùng game, không phải thanh tiêu đề BlueStacks.")
+        return 1
+    finally:
+        ts.stop()
+    try:
+        calib = calibrate_from(td, got, (w, h))
+    except ValueError as e:
+        print("Hiệu chuẩn thất bại:", e)
+        return 1
+    save_calib(dev.serial, calib)
+    print("\nĐã lưu hiệu chuẩn cho %s %dx%d: swap=%s flip_x=%s flip_y=%s" % (
+        dev.serial, w, h, calib.swap, calib.flip_x, calib.flip_y))
+    print("Nếu sau này game đổi hướng màn hình (dọc/ngang) thì cần hiệu chuẩn lại.")
+    return 0
+
+
+def cmd_record(args) -> int:
+    dev = Device(args.serial)
+    frame = dev.capture()
+    h, w = frame.shape[:2]
+    calib = load_calib(dev.serial, (w, h))
+    if calib is None:
+        print("Chưa có hiệu chuẩn cho %s %dx%d. Chạy trước: tapflow calibrate" % (dev.serial, w, h))
+        return 2
+    out = args.out or os.path.join("recordings", datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
+    sess = RecordSession(dev, calib, out, tty=args.tty)
+    sess.run(max_minutes=args.minutes)
+    print("\nBước tiếp theo: tapflow draft2script %s" % out)
+    return 0
+
+
+def cmd_draft2script(args) -> int:
+    opt = set()
+    if args.optional:
+        opt = {int(x) for x in args.optional.split(",") if x.strip()}
+    path = draft_to_script(args.draft, out_dir=args.out, name=args.name,
+                           crop_w=args.crop_w, crop_h=args.crop_h, optional=opt)
+    print("Đã tạo kịch bản nháp:", path)
+    print("Mở thư mục templates/ bên cạnh để kiểm tra ô ảnh cắt có chứa đúng nút bạn đã bấm không.")
+    print("Thử: tapflow watch %s   rồi   tapflow run %s --dry-run -v" % (path, path))
+    return 0
+
+
 def cmd_watch(args) -> int:
     script = load_script(args.script)
     dev = _device(args, script)
@@ -180,6 +247,26 @@ def main(argv=None) -> int:
     s.add_argument("--margin", type=int, default=80, help="viền thêm quanh template để làm ROI (px)")
     s.add_argument("--threshold", type=float, default=0.8, help="điểm tối thiểu để coi là tìm thấy")
     s.set_defaults(fn=cmd_locate)
+
+    s = sub.add_parser("calibrate", help="hiệu chuẩn cảm ứng: click 3 góc màn hình game trong BlueStacks")
+    s.add_argument("--tty", action="store_true", help="dùng `adb shell -tt` (chỉ khi mặc định không nhận được sự kiện)")
+    s.set_defaults(fn=cmd_calibrate)
+
+    s = sub.add_parser("record", help="ghi thao tác bạn chơi trong BlueStacks (Enter = chụp ngay, Ctrl+C = dừng)")
+    s.add_argument("--out", help="thư mục lưu bản ghi (mặc định recordings/<giờ>)")
+    s.add_argument("--minutes", type=float, help="tự dừng sau N phút")
+    s.add_argument("--tty", action="store_true", help="dùng `adb shell -tt` (chỉ khi mặc định không nhận được sự kiện)")
+    s.set_defaults(fn=cmd_record)
+
+    s = sub.add_parser("draft2script", help="biến bản ghi thành kịch bản YAML nháp")
+    s.add_argument("draft", help="thư mục bản ghi (có draft.json)")
+    s.add_argument("--name", help="tên kịch bản")
+    s.add_argument("--out", help="thư mục xuất (mặc định <draft>/script)")
+    s.add_argument("--crop-w", type=int, default=400, help="bề rộng ô ảnh cắt quanh điểm chạm")
+    s.add_argument("--crop-h", type=int, default=200, help="chiều cao ô ảnh cắt quanh điểm chạm")
+    s.add_argument("--optional", help="số các bước tuỳ chọn theo log #N, vd 2,3 "
+                                      "(chỉ bấm nếu pattern hiện trong 5s, không thì bỏ qua)")
+    s.set_defaults(fn=cmd_draft2script)
 
     s = sub.add_parser("watch", help="xem điểm khớp live của các state (không thao tác gì)")
     s.add_argument("script")

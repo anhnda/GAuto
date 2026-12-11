@@ -1,0 +1,48 @@
+# Bản nháp sinh tự động từ bản ghi thap_thong_thien.
+# Template là ô ảnh cắt cố định quanh điểm chạm, hãy mở thư mục templates/ kiểm tra và
+# tinh chỉnh (tapflow pick / locate) trước khi chạy dài. Chưa có bước chờ/rẽ nhánh nào.
+name: thap_thong_thien
+templates_dir: templates
+ref_size: [1440, 2560]
+
+capture:
+  method: auto
+  poll_interval: 0.4
+  scale: 0.5
+
+defaults:
+  threshold: 0.85
+  timeout: 30
+  on_timeout: abort
+  click_delay: 0.6
+  jitter_px: 6
+
+states:
+  s01:
+    template: s01.png
+    roi: [630, 2273, 560, 287]
+    threshold: 0.85
+  s02:
+    template: s02.png
+    roi: [416, 2280, 560, 280]
+    threshold: 0.85
+  s03:
+    template: s03.png
+    roi: [595, 2280, 560, 280]
+    threshold: 0.85
+
+setup:                       # chạy một lần: nếu đang ở màn Khai chiến thì bấm để bắt đầu trận đầu
+  - if:
+      state: s01
+      within: 3
+      then:
+        - click: s01
+
+flow:                        # chu kỳ lặp: hết trận → bấm s02 → bấm s03 (bắt đầu trận kế)
+  - wait: { state: s02, timeout: 180 }
+  - click: s02
+  - wait: { state: s03, timeout: 30 }
+  - click: s03
+
+loop:
+  count: 3

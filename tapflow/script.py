@@ -47,6 +47,7 @@ class Script:
     states: Dict[str, StateSpec]
     flow: List[Step]
     loop: Dict[str, Any]
+    setup: List[Step] = field(default_factory=list)   # chạy đúng một lần trước vòng lặp
 
 
 # --------------------------------------------------------------------------
@@ -222,7 +223,8 @@ def load_script(path: str) -> Script:
     flow = parse_steps(doc.get("flow"), "flow")
     if not flow:
         raise ScriptError("Kịch bản chưa có bước nào trong 'flow'")
-    _validate(flow, states)
+    setup = parse_steps(doc.get("setup"), "setup")
+    _validate(setup + flow, states)
 
     dev = doc.get("device") or {}
     cap = doc.get("capture") or {}
@@ -242,4 +244,5 @@ def load_script(path: str) -> Script:
         states=states,
         flow=flow,
         loop=dict(doc.get("loop") or {"count": 1}),
+        setup=setup,
     )

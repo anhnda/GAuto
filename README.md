@@ -91,6 +91,32 @@ Vòng lặp ngoài cùng: `loop: {count: 50}`, `loop: {minutes: 120}` hoặc `lo
 
 `on_timeout`: `abort` (mặc định, dừng và lưu ảnh) hoặc `continue` (bỏ qua bước, chạy tiếp). Đặt ở `defaults` hoặc từng bước.
 
+## Ghi thao tác bằng cách chơi trong BlueStacks
+
+Tool đọc các cú chạm qua `adb shell getevent` (không cần quyền macOS) và chụp màn hình liên tục, nên
+mỗi cú chạm đi kèm ảnh màn hình ngay trước lúc chạm.
+
+1. **Hiệu chuẩn một lần** (và làm lại nếu game đổi hướng dọc/ngang). Click lần lượt sát góc
+   trên-trái, trên-phải, dưới-trái của màn hình game trong BlueStacks:
+   ```
+   tapflow calibrate
+   ```
+2. **Ghi:** chơi bình thường trong BlueStacks. Nhấn Enter ở terminal để chụp ngay một màn (hữu ích cho
+   màn kết quả, popup...). Ctrl+C để dừng và lưu:
+   ```
+   tapflow record --out recordings/thu_thach
+   ```
+   Kết quả: `draft.json` + ảnh `step_NNN_before.png` (màn ngay trước mỗi cú chạm). Ảnh "sau" của bước i
+   chính là ảnh "trước" của bước i+1.
+3. **Sinh kịch bản nháp** (mỗi cú chạm cắt một ô ảnh quanh điểm chạm làm template):
+   ```
+   tapflow draft2script recordings/thu_thach
+   ```
+   Mở `recordings/thu_thach/script/templates/` xem ô ảnh cắt có chứa đúng nút bạn bấm không (cũng là
+   cách kiểm tra hiệu chuẩn), rồi `tapflow watch` / `run --dry-run` trên `script/script.yaml`.
+
+Nếu `calibrate`/`record` không nhận được cú chạm nào, thử thêm `--tty`.
+
 ## Mẹo
 
 - Template nên nhỏ và đặc trưng (nút, biểu tượng, một dòng chữ có nền ổn định). Template một màu phẳng cho điểm vô nghĩa.

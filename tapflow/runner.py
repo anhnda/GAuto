@@ -308,6 +308,9 @@ class Runner:
         i = 0
         ok = True
         try:
+            if self.s.setup:
+                self.log("=== Chuẩn bị (chạy một lần) ===")
+                self.run_steps(self.s.setup)
             while True:
                 if count is not None and i >= count:
                     break

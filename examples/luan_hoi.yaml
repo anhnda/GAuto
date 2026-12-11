@@ -25,36 +25,44 @@ defaults:
 states:
   khai_chien:
     template: khai_chien.png
-    roi: [200, 2250, 1040, 310]     # dải đáy; thay bằng roi do pick in ra nếu còn
-    threshold: 0.9
+    roi: [0, 0, 1440, 2560]        # THAY bằng roi do pick in ra
   xac_nhan:
     template: xac_nhan.png
-    roi: [645, 1433, 737, 351]      # từ pick của bạn
+    roi: [0, 0, 1440, 2560]
   tiep_tuc:
     template: tiep_tuc.png
-    roi: [200, 2250, 1040, 310]     # dải đáy; thay bằng roi do pick in ra nếu còn
-    threshold: 0.9
+    roi: [0, 0, 1440, 2560]
   khieu_chien_lai:
     template: khieu_chien_lai.png
-    roi: [318, 2295, 806, 265]      # từ pick của bạn
-    threshold: 0.88
+    roi: [0, 0, 1440, 2560]
 
 flow:
   - wait: { state: khai_chien, timeout: 60 }
   - click: khai_chien
 
-  - if:                                  # hộp Nhắc nhở có thể hiện hoặc không
+  # Hộp Nhắc nhở có thể hiện hoặc không
+  - if:
       state: xac_nhan
       within: 5
       then:
         - click: xac_nhan
 
-  - wait_any:                            # chờ kết quả trận
-      timeout: 300
+  # Chờ kết quả. Thứ tự dưới đây là thứ tự ưu tiên: đặt khieu_chien_lai trước,
+  # phòng khi màn thua cũng có nút "Tiếp tục".
+  - wait_any:
+      timeout: 300                 # tối đa cho mỗi trận
+      max_again: 5                 # đánh lại tối đa 5 lần
       cases:
-        khieu_chien_lai:                 # thua → bấm đánh lại, game về màn lineup
+        khieu_chien_lai:
           - click: khieu_chien_lai
-        tiep_tuc:                        # thắng
+          - wait_gone: { state: khieu_chien_lai, timeout: 10 }
+          - if:
+              state: xac_nhan
+              within: 4
+              then:
+                - click: xac_nhan
+          - again: true            # quay lại chờ kết quả của trận mới
+        tiep_tuc:
           - click: tiep_tuc
 
   - sleep: { seconds: 2, jitter: 0.5 }

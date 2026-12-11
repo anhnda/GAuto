@@ -6,9 +6,10 @@ trùng với kích thước ảnh mà capture() trả về.
 from __future__ import annotations
 
 import os
+import re
 import struct
 import subprocess
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -127,3 +128,9 @@ class Device:
     def key(self, name: str) -> None:
         """name: BACK, HOME, ENTER hoặc mã số keyevent."""
         self._adb("shell", "input", "keyevent", str(name))
+
+    def foreground(self) -> Optional[Tuple[str, str]]:
+        """(tên gói, activity) của cửa sổ đang có focus, vd ('com.xxx.game', 'com.xxx.MainActivity')."""
+        out = self.shell("dumpsys", "window")
+        m = re.search(r"mCurrentFocus=Window\{\S+ u\d+ ([\w.]+)/([\w.$]+)\}", out)
+        return (m.group(1), m.group(2)) if m else None
