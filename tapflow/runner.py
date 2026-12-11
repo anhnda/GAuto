@@ -1,11 +1,14 @@
 """Thực thi kịch bản: chờ trạng thái, rẽ nhánh, click theo hình, lặp."""
 from __future__ import annotations
 
+import dataclasses
 import datetime
 import os
 import random
+import re
+import threading
 import time
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import cv2
 
@@ -22,9 +25,25 @@ class _Again(StepFailed):
     """Báo cho wait_any gần nhất quay lại chờ từ đầu (bước `again`)."""
 
 
+class _Break(Exception):
+    """Bước `break`: thoát vòng `for` gần nhất."""
+
+
+_FULL_VAR = re.compile(r"^\$(\w+)(?:\[([^\]]+)\])?$")     # $x hoặc $x[$i]
+_ANY_VAR = re.compile(r"\$(\w+)|\$\{(\w+)\}")              # $x hoặc ${x} nằm trong chuỗi
+MAX_CALL_DEPTH = 20
+
+
+class RunStopped(Exception):
+    """Người dùng yêu cầu dừng (nút Dừng trong GUI)."""
+
+
 class Runner:
     def __init__(self, script: Script, device: Device, dry_run: bool = False,
-                 verbose: bool = False, runs_dir: str = "runs"):
+                 verbose: bool = False, runs_dir: str = "runs",
+                 log_cb: Optional[Callable[[str], None]] = None,
+                 frame_cb: Optional[Callable[[object], None]] = None,
+                 step_cb: Optional[Callable[[str], None]] = None):
         self.s = script
         self.dev = device
         self.dry = dry_run
@@ -32,17 +51,44 @@ class Runner:
         self.d = script.defaults
         self.matcher = Matcher(script.ref_size, script.match_scale)
         self.runs_dir = runs_dir
+        self._log_cb = log_cb
+        self._frame_cb = frame_cb
+        self._step_cb = step_cb
+        self._stop_evt = threading.Event()
         self._run_dir: Optional[str] = None
         self._logf = None
         self._last_frame = None
         self._t_cap = 0.0
+        self.vars: Dict[str, Any] = dict(getattr(script, "vars", {}) or {})
+        self._depth = 0
         # state -> (thời điểm, Match) của lần khớp gần nhất; xoá sau mỗi thao tác
         self._seen: Dict[str, Tuple[float, Match]] = {}
+
+    # ---- dừng ------------------------------------------------------------
+    def stop(self) -> None:
+        """Yêu cầu dừng; gọi được từ luồng khác."""
+        self._stop_evt.set()
+
+    def _check_stop(self) -> None:
+        if self._stop_evt.is_set():
+            raise RunStopped()
+
+    def _sleep(self, t: float) -> None:
+        end = time.monotonic() + max(0.0, t)
+        while True:
+            self._check_stop()
+            rem = end - time.monotonic()
+            if rem <= 0:
+                return
+            time.sleep(min(0.1, rem))
 
     # ---- log -------------------------------------------------------------
     def log(self, msg: str) -> None:
         line = "[%s] %s" % (datetime.datetime.now().strftime("%H:%M:%S"), msg)
-        print(line, flush=True)
+        if self._log_cb:
+            self._log_cb(line)
+        else:
+            print(line, flush=True)
         if self._logf:
             self._logf.write(line + "\n")
             self._logf.flush()
@@ -59,16 +105,68 @@ class Runner:
             cv2.imwrite(p, self._last_frame)
             self.log("  đã lưu ảnh lúc lỗi: %s" % p)
 
+    # ---- biến ------------------------------------------------------------
+    def _lookup(self, name: str) -> Any:
+        if name not in self.vars:
+            raise StepFailed("Biến chưa có giá trị: $%s" % name)
+        return self.vars[name]
+
+    def _index(self, container: Any, idx: Any) -> Any:
+        if isinstance(container, (list, tuple)):
+            try:
+                i = int(idx)
+            except (TypeError, ValueError):
+                raise StepFailed("Chỉ số '%s' không phải số (danh sách đánh số từ 1)" % idx)
+            if not 1 <= i <= len(container):
+                raise StepFailed("Chỉ số %d ngoài phạm vi 1..%d" % (i, len(container)))
+            return container[i - 1]
+        if isinstance(container, dict):
+            for k in (idx, str(idx)):
+                if k in container:
+                    return container[k]
+            try:
+                if int(idx) in container:
+                    return container[int(idx)]
+            except (TypeError, ValueError):
+                pass
+            raise StepFailed("Không có khoá '%s' (có: %s)" % (idx, ", ".join(map(str, container))))
+        raise StepFailed("Không thể lấy phần tử [%s] từ giá trị %r" % (idx, container))
+
+    def _resolve(self, v: Any) -> Any:
+        """Thay $biến trong giá trị: '$x' -> giá trị gốc (giữ kiểu), '$x[$i]' -> phần tử thứ i (từ 1)."""
+        if isinstance(v, str):
+            m = _FULL_VAR.match(v)
+            if m:
+                val = self._lookup(m.group(1))
+                if m.group(2) is not None:
+                    raw = m.group(2).strip()
+                    idx: Any = self._resolve(raw) if raw.startswith("$") else raw
+                    val = self._index(val, idx)
+                return val
+            if "$" in v:
+                return _ANY_VAR.sub(lambda mm: str(self._lookup(mm.group(1) or mm.group(2))), v)
+            return v
+        if isinstance(v, list):
+            return [self._resolve(x) for x in v]
+        if isinstance(v, dict):
+            return {k: self._resolve(x) for k, x in v.items()}
+        return v
+
     # ---- quan sát --------------------------------------------------------
     def observe(self):
+        self._check_stop()
         gap = self.s.poll_interval - (time.monotonic() - self._t_cap)
         if gap > 0:
-            time.sleep(gap)
+            self._sleep(gap)
         self._t_cap = time.monotonic()
         self._last_frame = self.dev.capture()
+        if self._frame_cb:
+            self._frame_cb(self._last_frame)
         return self._last_frame
 
     def _match(self, frame, name: str) -> Match:
+        if name not in self.s.states:
+            raise StepFailed("State không tồn tại: '%s'" % name)
         m = self.matcher.find(frame, self.s.states[name])
         if m.found:
             self._seen[name] = (time.monotonic(), m)
@@ -123,6 +221,11 @@ class Runner:
     # ---- các bước --------------------------------------------------------
     def run_steps(self, steps: List[Step]) -> None:
         for st in steps:
+            self._check_stop()
+            if self._step_cb:
+                self._step_cb(st.loc)
+            if "$" in str(st.args):
+                st = dataclasses.replace(st, args=self._resolve(st.args))
             getattr(self, "_do_" + st.kind)(st)
 
     def _do_sleep(self, st: Step) -> None:
@@ -132,7 +235,7 @@ class Runner:
         if self.dry:
             t = min(t, 0.5)
         self.log("nghỉ %.1fs" % t)
-        time.sleep(t)
+        self._sleep(t)
 
     def _do_log(self, st: Step) -> None:
         self.log(st.args["message"])
@@ -196,7 +299,7 @@ class Runner:
         x += random.randint(-jx, jx)
         y += random.randint(-jy, jy)
         self._tap(x, y, label)
-        time.sleep(0.2 if self.dry else delay)
+        self._sleep(0.2 if self.dry else delay)
 
     def _do_swipe(self, st: Step) -> None:
         a = st.args
@@ -208,7 +311,7 @@ class Runner:
             self.log("  swipe (%s,%s)->(%s,%s) %dms" % (x1, y1, x2, y2, ms))
             self.dev.swipe(x1, y1, x2, y2, ms)
         self._seen.clear()
-        time.sleep(0.2 if self.dry else float(a.get("delay_after", self.d["click_delay"])))
+        self._sleep(0.2 if self.dry else float(a.get("delay_after", self.d["click_delay"])))
 
     def _do_key(self, st: Step) -> None:
         name = st.args["name"]
@@ -218,7 +321,7 @@ class Runner:
             self.log("  key %s" % name)
             self.dev.key(name)
         self._seen.clear()
-        time.sleep(0.2 if self.dry else float(st.args.get("delay_after", self.d["click_delay"])))
+        self._sleep(0.2 if self.dry else float(st.args.get("delay_after", self.d["click_delay"])))
 
     def _do_wait_any(self, st: Step) -> None:
         a = st.args
@@ -259,20 +362,106 @@ class Runner:
                 self._on_timeout(a, "chờ một trong [%s]" % ", ".join(names))
                 return
 
-    def _do_if(self, st: Step) -> None:
-        a = st.args
-        state = a["state"]
-        within = float(a.get("within", 0.0))
-        if self.dry:
-            within = min(within, 2.0)
+    def _state_present(self, state: str, within: float) -> bool:
+        if state not in self.s.states:
+            raise StepFailed("State không tồn tại: '%s'" % state)
+        within = min(within, 2.0) if self.dry else within
         if within > 0:
-            m = self._wait_state(state, False, within)
-        else:
-            frame = self.observe()
-            mm = self._match(frame, state)
-            m = mm if mm.found else None
-        self.log("nếu '%s': %s" % (state, "có" if m else "không"))
-        self.run_steps(st.body if m else st.orelse)
+            return self._wait_state(state, False, within) is not None
+        frame = self.observe()
+        return self._match(frame, state).found
+
+    def _eval_cond(self, c: Any) -> bool:
+        """Điều kiện: state(+within) / var(+eq,ne,gt,lt,set) / not / all / any; nhiều khoá = VÀ."""
+        if not isinstance(c, dict):
+            raise StepFailed("Điều kiện không hợp lệ: %r" % (c,))
+        res: List[bool] = []
+        if "state" in c:
+            res.append(self._state_present(str(c["state"]), float(c.get("within", 0.0))))
+        if "var" in c:
+            name = c["var"]
+            if not isinstance(name, str) or name not in self.vars:
+                raise StepFailed("Điều kiện dùng biến chưa có giá trị: %r (viết tên không có $)" % (name,))
+            val = self.vars[name]
+            if "eq" in c:
+                res.append(val == c["eq"])
+            if "ne" in c:
+                res.append(val != c["ne"])
+            if "gt" in c:
+                res.append(val > c["gt"])
+            if "lt" in c:
+                res.append(val < c["lt"])
+            if "set" in c:
+                res.append(bool(val) == bool(c["set"]))
+            if not any(k in c for k in ("eq", "ne", "gt", "lt", "set")):
+                res.append(bool(val))
+        if "not" in c:
+            res.append(not self._eval_cond(c["not"]))
+        if "all" in c:
+            res.append(all(self._eval_cond(x) for x in c["all"]))
+        if "any" in c:
+            res.append(any(self._eval_cond(x) for x in c["any"]))
+        if not res:
+            raise StepFailed("Điều kiện trống: %r" % (c,))
+        return all(res)
+
+    def _do_if(self, st: Step) -> None:
+        ok = self._eval_cond(st.args)
+        text = ", ".join("%s=%s" % (k, v) for k, v in st.args.items() if k != "within")
+        self.log("nếu %s → %s" % (text, "đúng" if ok else "sai"))
+        self.run_steps(st.body if ok else st.orelse)
+
+    def _do_set(self, st: Step) -> None:
+        for k, v in st.args.items():
+            self.vars[str(k)] = v
+            if self.verbose:
+                self.log("  $%s = %r" % (k, v))
+
+    def _do_for(self, st: Step) -> None:
+        var, items = st.args["var"], st.args["in"]
+        if not isinstance(items, (list, tuple)):
+            raise StepFailed("for.in phải là danh sách, nhận được %r" % (items,))
+        for it in list(items):
+            self.vars[var] = it
+            if self.verbose:
+                self.log("  for $%s = %r" % (var, it))
+            try:
+                self.run_steps(st.body)
+            except _Break:
+                break
+
+    def _do_break(self, st: Step) -> None:
+        raise _Break()
+
+    def _do_call(self, st: Step) -> None:
+        name = st.args["sub"]
+        body = self.s.subs.get(str(name))
+        if body is None:
+            raise StepFailed("Không có hàm con '%s'" % name)
+        if self._depth >= MAX_CALL_DEPTH:
+            raise StepFailed("Gọi hàm lồng quá %d tầng (đệ quy vô hạn?)" % MAX_CALL_DEPTH)
+        args = st.args.get("args") or {}
+        if not isinstance(args, dict):
+            raise StepFailed("call.args phải là mapping")
+        self.vars.update(args)
+        self.log("gọi %s(%s)" % (name, ", ".join("%s=%s" % (k, v) for k, v in args.items())))
+        self._depth += 1
+        try:
+            self.run_steps(body)
+        except _Break:
+            raise StepFailed("`break` nằm trong hàm '%s' nhưng ngoài vòng for" % name)
+        finally:
+            self._depth -= 1
+
+    def _do_stop(self, st: Step) -> None:
+        msg = st.args.get("message") or "(không có lời nhắn)"
+        self.log("CẢNH BÁO: %s" % msg)
+        try:
+            self._last_frame = self.dev.capture()
+        except Exception:
+            pass
+        self._save_fail(msg)
+        raise StepFailed("Dừng theo kịch bản: %s" % msg)
 
     def _do_repeat(self, st: Step) -> None:
         n = int(st.args["count"])
@@ -301,9 +490,17 @@ class Runner:
         elif count is None and mins is None:
             count = 1
 
+        self.vars = dict(getattr(self.s, "vars", {}) or {})
+        self._depth = 0
         self._open_run_dir()
-        self.log("Chạy '%s' trên %s%s. Nhấn Ctrl+C để dừng." % (
+        self.log("Chạy '%s' trên %s%s. Nhấn Dừng (hoặc Ctrl+C) để dừng." % (
             self.s.name, self.dev.serial, " [DRY-RUN]" if self.dry else ""))
+        for n, sp in self.s.states.items():
+            if sp.roi:
+                th, tw = sp.template.shape[:2]
+                if sp.roi[2] < tw or sp.roi[3] < th:
+                    self.log("CẢNH BÁO: state '%s' có ROI %dx%d nhỏ hơn template %dx%d → sẽ không bao giờ khớp. "
+                             "Hãy mở rộng ROI." % (n, sp.roi[2], sp.roi[3], tw, th))
         t0 = time.monotonic()
         i = 0
         ok = True
@@ -312,6 +509,7 @@ class Runner:
                 self.log("=== Chuẩn bị (chạy một lần) ===")
                 self.run_steps(self.s.setup)
             while True:
+                self._check_stop()
                 if count is not None and i >= count:
                     break
                 if mins is not None and time.monotonic() - t0 >= float(mins) * 60:
@@ -322,6 +520,12 @@ class Runner:
                 t1 = time.monotonic()
                 self.run_steps(self.s.flow)
                 self.log("Xong lượt %d sau %.1fs" % (i, time.monotonic() - t1))
+        except RunStopped:
+            self.log("Đã dừng theo yêu cầu.")
+            ok = False
+        except _Break:
+            self.log("DỪNG: `break` nằm ngoài vòng for")
+            ok = False
         except StepFailed as e:
             self.log("DỪNG: %s" % e)
             ok = False

@@ -32,6 +32,7 @@ class Step:
     cases: Dict[str, List["Step"]] = field(default_factory=dict)   # wait_any
     body: List["Step"] = field(default_factory=list)               # repeat, if-then
     orelse: List["Step"] = field(default_factory=list)             # if-else
+    loc: str = ""                                                  # vị trí trong file, vd flow[2].cases.s02[0]
 
 
 @dataclass
@@ -48,6 +49,8 @@ class Script:
     flow: List[Step]
     loop: Dict[str, Any]
     setup: List[Step] = field(default_factory=list)   # chạy đúng một lần trước vòng lặp
+    subs: Dict[str, List[Step]] = field(default_factory=dict)   # hàm con, gọi bằng `call`
+    vars: Dict[str, Any] = field(default_factory=dict)          # hằng/biến khởi tạo
 
 
 # --------------------------------------------------------------------------
@@ -64,7 +67,9 @@ def parse_steps(raw: Any, where: str = "flow") -> List[Step]:
         if not isinstance(item, dict) or len(item) != 1:
             raise ScriptError("%s: mỗi bước là một mapping đúng 1 khoá (vd: `- click: lineup`)" % loc)
         (kind, val), = item.items()
-        out.append(_parse_step(str(kind), val, loc))
+        step = _parse_step(str(kind), val, loc)
+        step.loc = loc
+        out.append(step)
     return out
 
 
@@ -121,8 +126,8 @@ def _parse_step(kind: str, val: Any, loc: str) -> Step:
         return Step("wait_any", args, cases=cases)
 
     if kind == "if":
-        if not isinstance(val, dict) or "state" not in val:
-            raise ScriptError("%s: if cần {state: ..., then: [...], else: [...]}" % loc)
+        if not isinstance(val, dict) or not any(k in val for k in COND_KEYS):
+            raise ScriptError("%s: if cần điều kiện (state / var / not / all / any) và then: [...], else: [...]" % loc)
         args = {k: v for k, v in val.items() if k not in ("then", "else")}
         return Step(
             "if", args,
@@ -139,10 +144,55 @@ def _parse_step(kind: str, val: Any, loc: str) -> Step:
     if kind == "again":
         return Step("again", {})
 
+    if kind == "set":
+        if not isinstance(val, dict) or not val:
+            raise ScriptError("%s: set cần mapping, vd `set: {n: 1}`" % loc)
+        return Step("set", dict(val))
+
+    if kind == "for":
+        if not isinstance(val, dict) or "var" not in val or "in" not in val or "do" not in val:
+            raise ScriptError("%s: for cần {var: n, in: [1,2,3], do: [...]}" % loc)
+        if not isinstance(val["in"], (list, str)):
+            raise ScriptError("%s: for.in phải là danh sách hoặc $biến" % loc)
+        return Step("for", {"var": str(val["var"]), "in": val["in"]},
+                    body=parse_steps(val.get("do"), loc + ".do"))
+
+    if kind == "break":
+        return Step("break", {})
+
+    if kind == "call":
+        if isinstance(val, str):
+            return Step("call", {"sub": val})
+        if isinstance(val, dict) and "sub" in val:
+            return Step("call", dict(val))
+        raise ScriptError("%s: call cần tên hàm (vd `call: ten_ham`) hoặc {sub: ..., args: {...}}" % loc)
+
+    if kind == "stop":
+        return Step("stop", {"message": str(val) if val is not None else ""})
+
     raise ScriptError(
         "%s: bước không hỗ trợ '%s' (có: sleep, wait, wait_gone, click, swipe, key, log, "
-        "wait_any, if, repeat, again)" % (loc, kind)
+        "wait_any, if, repeat, again, set, for, break, call, stop)" % (loc, kind)
     )
+
+
+COND_KEYS = ("state", "var", "not", "all", "any")
+
+
+def _cond_states(cond: Any) -> List[str]:
+    """Các tên state nằm trong một điều kiện (kể cả lồng not/all/any)."""
+    out: List[str] = []
+    if isinstance(cond, dict):
+        s = cond.get("state")
+        if isinstance(s, str):
+            out.append(s)
+        if "not" in cond:
+            out += _cond_states(cond["not"])
+        for k in ("all", "any"):
+            if isinstance(cond.get(k), list):
+                for c in cond[k]:
+                    out += _cond_states(c)
+    return out
 
 
 def _walk(steps: List[Step]) -> Iterator[Step]:
@@ -157,15 +207,27 @@ def _walk(steps: List[Step]) -> Iterator[Step]:
             yield x
 
 
-def _validate(flow: List[Step], states: Dict[str, StateSpec]) -> None:
+def _validate(flow: List[Step], states: Dict[str, StateSpec],
+              subs: Optional[Dict[str, List[Step]]] = None) -> None:
+    subs = subs or {}
     unknown = set()
     for st in _walk(flow):
-        s = st.args.get("state")
-        if s is not None and s not in states:
-            unknown.add(str(s))
+        if st.kind == "set":
+            names = []
+        elif st.kind == "if":
+            names = _cond_states(st.args)
+        else:
+            names = [st.args["state"]] if isinstance(st.args.get("state"), str) else []
+        for s in names:
+            if "$" not in s and s not in states:     # tên có $ là động, kiểm tra lúc chạy
+                unknown.add(str(s))
         for n in st.cases:
-            if n not in states:
+            if "$" not in n and n not in states:
                 unknown.add(n)
+        if st.kind == "call":
+            sn = st.args.get("sub")
+            if isinstance(sn, str) and "$" not in sn and sn not in subs:
+                raise ScriptError("call: hàm con '%s' chưa được định nghĩa trong `subs`" % sn)
         ot = st.args.get("on_timeout")
         if ot is not None and ot not in ("abort", "continue"):
             raise ScriptError("on_timeout chỉ nhận 'abort' hoặc 'continue', gặp '%s'" % ot)
@@ -213,18 +275,36 @@ def load_script(path: str) -> Script:
             if not (isinstance(roi, (list, tuple)) and len(roi) == 4):
                 raise ScriptError("roi của '%s' phải là [x, y, w, h]" % name)
             roi = tuple(int(v) for v in roi)
+        extra = []
+        for vf in spec.get("variants") or []:
+            vp = os.path.join(tdir, str(vf))
+            vimg = cv2.imread(vp, cv2.IMREAD_COLOR)
+            if vimg is None:
+                raise ScriptError("Không đọc được mẫu bổ sung '%s' (state '%s')" % (vp, name))
+            extra.append(vimg)
         states[str(name)] = StateSpec(
             name=str(name),
             template=img,
             threshold=float(spec.get("threshold", defaults["threshold"])),
             roi=roi,
+            extra=extra,
         )
 
     flow = parse_steps(doc.get("flow"), "flow")
     if not flow:
         raise ScriptError("Kịch bản chưa có bước nào trong 'flow'")
     setup = parse_steps(doc.get("setup"), "setup")
-    _validate(setup + flow, states)
+    raw_subs = doc.get("subs") or {}
+    if not isinstance(raw_subs, dict):
+        raise ScriptError("`subs` phải là mapping tên_hàm -> danh sách bước")
+    subs = {str(n): parse_steps(s, "subs.%s" % n) for n, s in raw_subs.items()}
+    all_steps = list(setup) + list(flow)
+    for body in subs.values():
+        all_steps += body
+    _validate(all_steps, states, subs)
+    vars_ = doc.get("vars") or {}
+    if not isinstance(vars_, dict):
+        raise ScriptError("`vars` phải là mapping")
 
     dev = doc.get("device") or {}
     cap = doc.get("capture") or {}
@@ -245,4 +325,6 @@ def load_script(path: str) -> Script:
         flow=flow,
         loop=dict(doc.get("loop") or {"count": 1}),
         setup=setup,
+        subs=subs,
+        vars=dict(vars_),
     )

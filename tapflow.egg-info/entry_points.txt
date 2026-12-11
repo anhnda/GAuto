@@ -1,2 +1,3 @@
 [console_scripts]
 tapflow = tapflow.cli:main
+tapflow-gui = tapflow.gui.app:main

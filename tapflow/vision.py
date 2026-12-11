@@ -5,8 +5,8 @@ ref_size thì ROI và template được co giãn theo tỉ lệ.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Dict, Optional, Tuple
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -18,6 +18,7 @@ class StateSpec:
     template: np.ndarray                      # BGR, ở độ phân giải tham chiếu
     threshold: float = 0.85
     roi: Optional[Tuple[int, int, int, int]] = None   # x, y, w, h ở độ phân giải tham chiếu
+    extra: List[np.ndarray] = field(default_factory=list)   # mẫu bổ sung (biến thể): khớp mẫu nào cũng được
 
 
 @dataclass
@@ -37,6 +38,14 @@ class Matcher:
         self._cache: Dict[tuple, np.ndarray] = {}
 
     def find(self, frame: np.ndarray, spec: StateSpec) -> Match:
+        best = self._find_one(frame, spec, spec.template, 0)
+        for i, t in enumerate(spec.extra, 1):
+            m = self._find_one(frame, spec, t, i)
+            if m.score > best.score:
+                best = m
+        return best
+
+    def _find_one(self, frame: np.ndarray, spec: StateSpec, tpl: np.ndarray, idx: int) -> Match:
         fh, fw = frame.shape[:2]
         if self.ref_size:
             rw, rh = self.ref_size
@@ -44,7 +53,7 @@ class Matcher:
         else:
             sx = sy = 1.0
 
-        th, tw = spec.template.shape[:2]
+        th, tw = tpl.shape[:2]
         dw, dh = tw * sx, th * sy             # kích thước template theo pixel của frame
 
         if spec.roi:
@@ -68,12 +77,12 @@ class Matcher:
         if k != 1.0:
             region = cv2.resize(region, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
 
-        key = (spec.name, fw, fh)
+        key = (spec.name, idx, fw, fh)
         tm = self._cache.get(key)
         if tm is None:
             tw2 = max(2, int(round(dw * k)))
             th2 = max(2, int(round(dh * k)))
-            tm = cv2.resize(spec.template, (tw2, th2), interpolation=cv2.INTER_AREA)
+            tm = cv2.resize(tpl, (tw2, th2), interpolation=cv2.INTER_AREA)
             self._cache[key] = tm
 
         if tm.shape[0] > region.shape[0] or tm.shape[1] > region.shape[1]:

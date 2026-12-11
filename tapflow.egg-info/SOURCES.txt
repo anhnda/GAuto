@@ -4,6 +4,9 @@ tapflow/__init__.py
 tapflow/__main__.py
 tapflow/adb.py
 tapflow/cli.py
+tapflow/draft.py
+tapflow/model.py
+tapflow/recorder.py
 tapflow/runner.py
 tapflow/script.py
 tapflow/vision.py
@@ -13,3 +16,11 @@ tapflow.egg-info/dependency_links.txt
 tapflow.egg-info/entry_points.txt
 tapflow.egg-info/requires.txt
 tapflow.egg-info/top_level.txt
+tapflow/gui/__init__.py
+tapflow/gui/__main__.py
+tapflow/gui/app.py
+tapflow/gui/flowedit.py
+tapflow/gui/imageview.py
+tapflow/gui/mainwindow.py
+tapflow/gui/statespanel.py
+tapflow/gui/workers.py

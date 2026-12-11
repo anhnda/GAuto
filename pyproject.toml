@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tapflow"
-version = "0.1.0"
+version = "0.2.0"
 description = "Tự động hoá game Android (BlueStacks) bằng ADB + nhận diện hình ảnh, kịch bản YAML"
 requires-python = ">=3.9"
 dependencies = [
@@ -13,8 +13,12 @@ dependencies = [
     "pyyaml",
 ]
 
+[project.optional-dependencies]
+gui = ["PySide6"]
+
 [project.scripts]
 tapflow = "tapflow.cli:main"
+tapflow-gui = "tapflow.gui.app:main"
 
 [tool.setuptools]
-packages = ["tapflow"]
+packages = ["tapflow", "tapflow.gui"]

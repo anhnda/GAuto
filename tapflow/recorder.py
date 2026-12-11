@@ -299,7 +299,8 @@ def _save_png(path: str, img: np.ndarray) -> None:
 
 class RecordSession:
     def __init__(self, dev: Device, calib: Calib, out_dir: str, tty: bool = False,
-                 log: Callable[[str], None] = print):
+                 log: Callable[[str], None] = print, use_stdin: bool = True,
+                 on_step: Optional[Callable[[dict], None]] = None):
         self.dev = dev
         self.calib = calib
         self.out_dir = out_dir
@@ -311,6 +312,17 @@ class RecordSession:
         self._last_t = 0.0
         self.frames: Optional[FrameBuffer] = None
         self.touch: Optional[TouchStream] = None
+        self.use_stdin = use_stdin
+        self.on_step = on_step
+        self._stop = threading.Event()
+        self.package = None
+
+    def stop(self) -> None:
+        """Yêu cầu dừng ghi (gọi từ luồng khác, vd GUI)."""
+        self._stop.set()
+
+    def snapshot(self) -> None:
+        self._snapshot()
 
     def run(self, max_minutes: Optional[float] = None) -> str:
         os.makedirs(self.out_dir, exist_ok=True)
@@ -333,12 +345,13 @@ class RecordSession:
         self._last_t = self.t_start
         self.touch = TouchStream(self.dev.serial, td, self._on_gesture, tty=self.tty)
         self.touch.start()
-        threading.Thread(target=self._stdin_loop, daemon=True).start()
+        if self.use_stdin:
+            threading.Thread(target=self._stdin_loop, daemon=True).start()
 
         self.log("ĐANG GHI. Hãy chơi trong BlueStacks. Enter = chụp ngay một màn; Ctrl+C = dừng và lưu.")
         try:
-            while True:
-                time.sleep(0.2)
+            while not self._stop.is_set():
+                self._stop.wait(0.2)
                 if max_minutes and time.monotonic() - self.t_start > max_minutes * 60:
                     self.log("Hết thời gian ghi.")
                     break
@@ -367,7 +380,10 @@ class RecordSession:
             n = self._n
             fname = "step_%03d_snapshot.png" % n
             _save_png(os.path.join(self.out_dir, fname), fr.img)
-            self.steps.append({"n": n, "kind": "snapshot", "frame": fname})
+            st = {"n": n, "kind": "snapshot", "frame": fname}
+            self.steps.append(st)
+        if self.on_step:
+            self.on_step(st)
         self.log("[#%d] chụp màn hình thủ công" % n)
 
     def _on_gesture(self, g: Gesture) -> None:
@@ -401,6 +417,8 @@ class RecordSession:
                 "frame": fname, "frame_age_s": round(age, 2) if age is not None else None,
             }
             self.steps.append(step)
+        if self.on_step:
+            self.on_step(step)
         msg = "[#%d] %s (%d,%d)" % (n, kind, x, y)
         if kind == "swipe":
             msg += " → (%d,%d)" % (x2, y2)

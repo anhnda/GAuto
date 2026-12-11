@@ -189,6 +189,15 @@ def cmd_draft2script(args) -> int:
     return 0
 
 
+def cmd_gui(args) -> int:
+    try:
+        from .gui.app import main as gui_main
+    except ImportError as e:
+        print("Thiếu PySide6 (%s). Cài: pip install PySide6" % e)
+        return 1
+    return gui_main([args.folder] if args.folder else [])
+
+
 def cmd_watch(args) -> int:
     script = load_script(args.script)
     dev = _device(args, script)
@@ -267,6 +276,10 @@ def main(argv=None) -> int:
     s.add_argument("--optional", help="số các bước tuỳ chọn theo log #N, vd 2,3 "
                                       "(chỉ bấm nếu pattern hiện trong 5s, không thì bỏ qua)")
     s.set_defaults(fn=cmd_draft2script)
+
+    s = sub.add_parser("gui", help="mở giao diện: chạy, soạn flow, quản lý state")
+    s.add_argument("folder", nargs="?", help="thư mục chứa các kịch bản (mặc định: nhớ lần trước)")
+    s.set_defaults(fn=cmd_gui)
 
     s = sub.add_parser("watch", help="xem điểm khớp live của các state (không thao tác gì)")
     s.add_argument("script")

@@ -1,0 +1,110 @@
+# Xếp team: đổi chỗ Nyx / Cua / Thần Tài / Monus giữa các team, rồi chuẩn bị Khai chiến.
+#
+# CÁCH DÙNG (làm trong GUI, tab State rồi tab Biến):
+#  1. Tab State: tạo các state dưới đây từ ảnh chụp lúc ở màn đội hình. Mỗi state "nhiều mẫu":
+#     tạo state bằng một mẫu rồi bấm "Thêm mẫu cho state đang chọn" cho các trạng thái khác của thẻ.
+#       nyx_in        Nyx đang TRONG team đang chọn (thẻ có dấu ✓ xanh)
+#       nyx_free      Nyx chưa thuộc team nào (thẻ sáng, hiện sau khi bấm lọc sao tím)
+#       cua_free      Cua chưa thuộc team nào (hiện sau khi bấm lọc tim)
+#       than_tai_in   Thần Tài trong team (có ✓)
+#       than_tai_free Thần Tài chưa thuộc team nào
+#       monus_in      Monus trong team (có ✓)
+#     Chỉ cắt phần hình nhân vật, tránh chữ số/huy hiệu góc và con số sức mạnh nếu được.
+#     ROI nên là cả vùng danh sách thẻ (đủ rộng chứa nhiều thẻ), KHÔNG bó sát một thẻ.
+#  2. Tab Biến: điền toạ độ 5 tab team và các nút lọc phe (rê chuột trên ảnh để xem toạ độ),
+#     rồi đổi ready thành true.
+#  3. Chạy thử từng phần trong tab Chạy (tick "Hiện điểm khớp" để xem điểm các state).
+name: xep_team
+templates_dir: templates
+capture: {method: auto, poll_interval: 0.4, scale: 0.5}
+defaults: {threshold: 0.85, timeout: 30, on_timeout: abort, click_delay: 0.6, jitter_px: 4}
+
+vars:
+  ready: false                      # đổi thành true sau khi điền toạ độ bên dưới
+  tabs: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]       # toạ độ tab team 1..5
+  filters: {star: [0, 0], heart: [0, 0], spade: [0, 0]}  # nút lọc phe: sao tím, tim (cơ), bích
+
+states: {}
+
+subs:
+  chon_team:                        # vào: n (1..5)
+    - click: {xy: "$tabs[$n]"}
+    - sleep: 0.8
+
+  tim_team:                         # vào: hero (state thẻ "trong team"), filter (star/heart/spade)
+    - set: {result: 0}              # ra: result = số team chứa hero, 0 nếu không thấy
+    - for:
+        var: n
+        in: [1, 2, 3, 4, 5]
+        do:
+          - call: {sub: chon_team, args: {n: $n}}
+          - click: {xy: "$filters[$filter]"}
+          - sleep: 0.8
+          - if:
+              state: $hero
+              within: 1.5
+              then:
+                - set: {result: $n}
+                - break: true
+
+  thay:                             # trong team, bỏ hero `bo` ra rồi đặt hero `dat` vào
+    - call: {sub: chon_team, args: {n: $team}}
+    - click: {xy: "$filters[$filter_bo]"}
+    - sleep: 0.8
+    - wait: {state: $bo, timeout: 6}
+    - click: $bo
+    - sleep: 0.8
+    - click: {xy: "$filters[$filter_dat]"}
+    - sleep: 0.8
+    - wait: {state: $dat, timeout: 6}
+    - click: $dat
+    - sleep: 0.8
+
+flow:
+  - if:
+      var: ready
+      eq: false
+      then:
+        - stop: "Chưa điền toạ độ trong tab Biến (đặt ready: true khi xong)"
+
+  # Đến màn đội hình (thêm state rồi bỏ dấu # nếu muốn tự động):
+  # - click: de_cu
+  # - wait: nhan_nhanh
+  # - click: nhan_nhanh
+  # - wait: lineup
+
+  - call: {sub: tim_team, args: {hero: nyx_in, filter: star}}
+  - set: {t_nyx: $result}
+  - call: {sub: tim_team, args: {hero: than_tai_in, filter: heart}}
+  - set: {t_tai: $result}
+  - call: {sub: tim_team, args: {hero: monus_in, filter: spade}}
+  - set: {t_monus: $result}
+  - log: "Nyx ở team $t_nyx, Thần Tài ở team $t_tai, Monus ở team $t_monus (0 = không thấy)"
+
+  - if:
+      any:
+        - {var: t_nyx, eq: 0}
+        - {var: t_tai, eq: 0}
+        - {var: t_monus, eq: 0}
+      then:
+        - stop: "Không tìm thấy Nyx / Thần Tài / Monus trong team nào"
+  - if:
+      any:
+        - {var: t_nyx, eq: $t_tai}
+        - {var: t_nyx, eq: $t_monus}
+        - {var: t_tai, eq: $t_monus}
+      then:
+        - stop: "Hai nhân vật chính đang cùng một team, kế hoạch không áp dụng được"
+
+  # 1) team của Nyx: bỏ Nyx, đặt Cua
+  - call: {sub: thay, args: {team: $t_nyx, bo: nyx_in, filter_bo: star, dat: cua_free, filter_dat: heart}}
+  # 2) team của Thần Tài: bỏ Thần Tài, đặt Nyx
+  - call: {sub: thay, args: {team: $t_tai, bo: than_tai_in, filter_bo: heart, dat: nyx_free, filter_dat: star}}
+  # 3) team của Monus: bỏ Monus, đặt Thần Tài
+  - call: {sub: thay, args: {team: $t_monus, bo: monus_in, filter_bo: spade, dat: than_tai_free, filter_dat: heart}}
+  - log: "Xếp team xong"
+
+  # Tiếp theo: Khai chiến và đánh (thêm sau):
+  # - click: khai_chien
+
+loop: {count: 1}
