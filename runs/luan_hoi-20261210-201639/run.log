@@ -1,0 +1,67 @@
+[20:16:39] Chạy 'luan_hoi' trên emulator-5554 [DRY-RUN]. Nhấn Ctrl+C để dừng.
+[20:16:39] === Lượt 1/3 ===
+[20:16:39] chờ 'khai_chien' (≤2s)
+[20:16:39]     khai_chien: 0.938 ✔
+[20:16:39]   thấy 'khai_chien' (điểm 0.94)
+[20:16:39]   [dry-run] tap (713,2473) 'khai_chien' (điểm 0.94)
+[20:16:40]     xac_nhan: 0.561
+[20:16:40]     xac_nhan: 0.562
+[20:16:41]     xac_nhan: 0.556
+[20:16:41]     xac_nhan: 0.558
+[20:16:42]     xac_nhan: 0.564
+[20:16:42] nếu 'xac_nhan': không
+[20:16:42] chờ một trong [khieu_chien_lai, tiep_tuc] (≤2s)
+[20:16:42]     khieu_chien_lai: 0.760
+[20:16:42]     tiep_tuc: 0.773
+[20:16:42]     khieu_chien_lai: 0.777
+[20:16:42]     tiep_tuc: 0.775
+[20:16:43]     khieu_chien_lai: 0.767
+[20:16:43]     tiep_tuc: 0.777
+[20:16:43]     khieu_chien_lai: 0.745
+[20:16:43]     tiep_tuc: 0.750
+[20:16:44]     khieu_chien_lai: 0.772
+[20:16:44]     tiep_tuc: 0.778
+[20:16:44]   hết thời gian: chờ một trong [khieu_chien_lai, tiep_tuc] → bỏ qua, chạy tiếp
+[20:16:44] nghỉ 0.5s
+[20:16:44] Xong lượt 1 sau 5.2s
+[20:16:44] === Lượt 2/3 ===
+[20:16:44] chờ 'khai_chien' (≤2s)
+[20:16:45]     khai_chien: 0.990 ✔
+[20:16:45]   thấy 'khai_chien' (điểm 0.99)
+[20:16:45]   [dry-run] tap (712,2465) 'khai_chien' (điểm 0.99)
+[20:16:45]     xac_nhan: 0.556
+[20:16:46]     xac_nhan: 0.557
+[20:16:46]     xac_nhan: 0.563
+[20:16:46]     xac_nhan: 0.560
+[20:16:47]     xac_nhan: 0.552
+[20:16:47] nếu 'xac_nhan': không
+[20:16:47] chờ một trong [khieu_chien_lai, tiep_tuc] (≤2s)
+[20:16:47]     khieu_chien_lai: 0.770
+[20:16:47]     tiep_tuc: 0.777
+[20:16:48]     khieu_chien_lai: 0.742
+[20:16:48]     tiep_tuc: 0.744
+[20:16:48]     khieu_chien_lai: 0.769
+[20:16:48]     tiep_tuc: 0.777
+[20:16:49]     khieu_chien_lai: 0.777
+[20:16:49]     tiep_tuc: 0.776
+[20:16:49]     khieu_chien_lai: 0.758
+[20:16:49]     tiep_tuc: 0.771
+[20:16:49]   hết thời gian: chờ một trong [khieu_chien_lai, tiep_tuc] → bỏ qua, chạy tiếp
+[20:16:49] nghỉ 0.5s
+[20:16:49] Xong lượt 2 sau 5.3s
+[20:16:49] === Lượt 3/3 ===
+[20:16:49] chờ 'khai_chien' (≤2s)
+[20:16:50]     khai_chien: 0.932 ✔
+[20:16:50]   thấy 'khai_chien' (điểm 0.93)
+[20:16:50]   [dry-run] tap (714,2472) 'khai_chien' (điểm 0.93)
+[20:16:51]     xac_nhan: 0.562
+[20:16:51]     xac_nhan: 0.561
+[20:16:51]     xac_nhan: 0.553
+[20:16:52]     xac_nhan: 0.559
+[20:16:52]     xac_nhan: 0.570
+[20:16:52] nếu 'xac_nhan': không
+[20:16:52] chờ một trong [khieu_chien_lai, tiep_tuc] (≤2s)
+[20:16:53]     khieu_chien_lai: 0.768
+[20:16:53]     tiep_tuc: 0.777
+[20:16:53] Đã dừng bằng Ctrl+C.
+[20:16:53] Tổng: 3 lượt, 0.2 phút.

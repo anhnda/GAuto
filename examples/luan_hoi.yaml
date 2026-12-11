@@ -1,0 +1,63 @@
+# Luân Hồi Vô Tận trên BlueStacks
+# Luồng: bấm "Khai chiến" → (nếu hiện hộp Nhắc nhở thì bấm "Xác nhận") → chờ kết quả
+#   - Thắng:  bấm "Tiếp tục"
+#   - Thua:   bấm "Khiêu chiến lại", chờ kết quả tiếp (tối đa max_again lần)
+#
+# Mỗi state được tạo bằng `tapflow pick --name <tên>` (chạy ở thư mục gốc dự án, game đang ở đúng màn).
+# Dán dòng `roi: [...]` do pick in ra vào từng state bên dưới.
+
+name: luan_hoi
+templates_dir: ../templates        # tính từ thư mục chứa file này
+ref_size: [1440, 2560]             # độ phân giải lúc tạo template (pick có in ra)
+
+capture:
+  method: auto                     # auto | raw | png (chạy `tapflow bench` để chọn)
+  poll_interval: 0.4
+  scale: 0.5
+
+defaults:
+  threshold: 0.85
+  timeout: 30
+  on_timeout: abort                # abort = dừng và lưu ảnh lỗi | continue = bỏ qua
+  click_delay: 0.6
+  jitter_px: 6
+
+states:
+  khai_chien:
+    template: khai_chien.png
+    roi: [200, 2250, 1040, 310]     # dải đáy; thay bằng roi do pick in ra nếu còn
+    threshold: 0.9
+  xac_nhan:
+    template: xac_nhan.png
+    roi: [645, 1433, 737, 351]      # từ pick của bạn
+  tiep_tuc:
+    template: tiep_tuc.png
+    roi: [200, 2250, 1040, 310]     # dải đáy; thay bằng roi do pick in ra nếu còn
+    threshold: 0.9
+  khieu_chien_lai:
+    template: khieu_chien_lai.png
+    roi: [318, 2295, 806, 265]      # từ pick của bạn
+    threshold: 0.88
+
+flow:
+  - wait: { state: khai_chien, timeout: 60 }
+  - click: khai_chien
+
+  - if:                                  # hộp Nhắc nhở có thể hiện hoặc không
+      state: xac_nhan
+      within: 5
+      then:
+        - click: xac_nhan
+
+  - wait_any:                            # chờ kết quả trận
+      timeout: 300
+      cases:
+        khieu_chien_lai:                 # thua → bấm đánh lại, game về màn lineup
+          - click: khieu_chien_lai
+        tiep_tuc:                        # thắng
+          - click: tiep_tuc
+
+  - sleep: { seconds: 2, jitter: 0.5 }
+
+loop:
+  count: 3

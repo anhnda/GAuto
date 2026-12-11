@@ -1,0 +1,112 @@
+[20:24:43] Chạy 'luan_hoi' trên emulator-5554. Nhấn Ctrl+C để dừng.
+[20:24:43] === Lượt 1/10 ===
+[20:24:43] chờ 'khai_chien' (≤60s)
+[20:24:44]   thấy 'khai_chien' (điểm 0.96)
+[20:24:44]   tap (717,2466) 'khai_chien' (điểm 0.96)
+[20:24:45] nếu 'xac_nhan': có
+[20:24:45]   tap (1019,1605) 'xac_nhan' (điểm 1.00)
+[20:24:46] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:25:11]   → 'tiep_tuc' (điểm 0.98)
+[20:25:11]   tap (740,2452) 'tiep_tuc' (điểm 0.98)
+[20:25:11] nghỉ 2.0s
+[20:25:13] Xong lượt 1 sau 29.7s
+[20:25:13] === Lượt 2/10 ===
+[20:25:13] chờ 'khai_chien' (≤60s)
+[20:25:14]   thấy 'khai_chien' (điểm 0.94)
+[20:25:14]   tap (716,2470) 'khai_chien' (điểm 0.94)
+[20:25:15] nếu 'xac_nhan': có
+[20:25:15]   tap (1012,1602) 'xac_nhan' (điểm 1.00)
+[20:25:15] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:25:40]   → 'tiep_tuc' (điểm 0.96)
+[20:25:40]   tap (731,2455) 'tiep_tuc' (điểm 0.96)
+[20:25:41] nghỉ 2.1s
+[20:25:43] Xong lượt 2 sau 29.7s
+[20:25:43] === Lượt 3/10 ===
+[20:25:43] chờ 'khai_chien' (≤60s)
+[20:25:43]   thấy 'khai_chien' (điểm 0.95)
+[20:25:43]   tap (712,2468) 'khai_chien' (điểm 0.95)
+[20:25:44] nếu 'xac_nhan': có
+[20:25:44]   tap (1010,1606) 'xac_nhan' (điểm 1.00)
+[20:25:45] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:26:11]   → 'tiep_tuc' (điểm 0.98)
+[20:26:11]   tap (736,2452) 'tiep_tuc' (điểm 0.98)
+[20:26:12] nghỉ 1.5s
+[20:26:13] Xong lượt 3 sau 30.3s
+[20:26:13] === Lượt 4/10 ===
+[20:26:13] chờ 'khai_chien' (≤60s)
+[20:26:14]   thấy 'khai_chien' (điểm 0.97)
+[20:26:14]   tap (716,2468) 'khai_chien' (điểm 0.97)
+[20:26:15] nếu 'xac_nhan': có
+[20:26:15]   tap (1014,1611) 'xac_nhan' (điểm 1.00)
+[20:26:15] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:26:42]   → 'tiep_tuc' (điểm 0.98)
+[20:26:42]   tap (730,2451) 'tiep_tuc' (điểm 0.98)
+[20:26:43] nghỉ 2.0s
+[20:26:45] Xong lượt 4 sau 31.6s
+[20:26:45] === Lượt 5/10 ===
+[20:26:45] chờ 'khai_chien' (≤60s)
+[20:26:45]   thấy 'khai_chien' (điểm 0.95)
+[20:26:45]   tap (715,2466) 'khai_chien' (điểm 0.95)
+[20:26:46] nếu 'xac_nhan': có
+[20:26:46]   tap (1009,1613) 'xac_nhan' (điểm 1.00)
+[20:26:47] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:27:05]   → 'khieu_chien_lai' (điểm 0.98)
+[20:27:05]   tap (725,2464) 'khieu_chien_lai' (điểm 0.98)
+[20:27:06] nghỉ 1.6s
+[20:27:08] Xong lượt 5 sau 22.7s
+[20:27:08] === Lượt 6/10 ===
+[20:27:08] chờ 'khai_chien' (≤60s)
+[20:27:08]   thấy 'khai_chien' (điểm 0.96)
+[20:27:08]   tap (708,2470) 'khai_chien' (điểm 0.96)
+[20:27:09] nếu 'xac_nhan': có
+[20:27:09]   tap (1015,1611) 'xac_nhan' (điểm 1.00)
+[20:27:10] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:27:39]   → 'tiep_tuc' (điểm 0.98)
+[20:27:39]   tap (733,2452) 'tiep_tuc' (điểm 0.98)
+[20:27:40] nghỉ 1.8s
+[20:27:41] Xong lượt 6 sau 33.9s
+[20:27:41] === Lượt 7/10 ===
+[20:27:41] chờ 'khai_chien' (≤60s)
+[20:27:42]   thấy 'khai_chien' (điểm 0.93)
+[20:27:42]   tap (710,2471) 'khai_chien' (điểm 0.93)
+[20:27:43] nếu 'xac_nhan': có
+[20:27:43]   tap (1017,1609) 'xac_nhan' (điểm 1.00)
+[20:27:44] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:28:15]   → 'tiep_tuc' (điểm 0.98)
+[20:28:15]   tap (738,2453) 'tiep_tuc' (điểm 0.98)
+[20:28:16] nghỉ 1.7s
+[20:28:18] Xong lượt 7 sau 36.3s
+[20:28:18] === Lượt 8/10 ===
+[20:28:18] chờ 'khai_chien' (≤60s)
+[20:28:18]   thấy 'khai_chien' (điểm 0.95)
+[20:28:18]   tap (719,2461) 'khai_chien' (điểm 0.95)
+[20:28:19] nếu 'xac_nhan': có
+[20:28:19]   tap (1017,1611) 'xac_nhan' (điểm 1.00)
+[20:28:20] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:28:54]   → 'tiep_tuc' (điểm 0.98)
+[20:28:54]   tap (737,2461) 'tiep_tuc' (điểm 0.98)
+[20:28:55] nghỉ 2.3s
+[20:28:57] Xong lượt 8 sau 39.5s
+[20:28:57] === Lượt 9/10 ===
+[20:28:57] chờ 'khai_chien' (≤60s)
+[20:28:58]   thấy 'khai_chien' (điểm 0.98)
+[20:28:58]   tap (708,2467) 'khai_chien' (điểm 0.98)
+[20:28:59] nếu 'xac_nhan': có
+[20:28:59]   tap (1009,1605) 'xac_nhan' (điểm 1.00)
+[20:28:59] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:29:18]   → 'khieu_chien_lai' (điểm 0.98)
+[20:29:18]   tap (726,2467) 'khieu_chien_lai' (điểm 0.98)
+[20:29:19] nghỉ 2.2s
+[20:29:21] Xong lượt 9 sau 23.6s
+[20:29:21] === Lượt 10/10 ===
+[20:29:21] chờ 'khai_chien' (≤60s)
+[20:29:21]   thấy 'khai_chien' (điểm 0.98)
+[20:29:21]   tap (716,2461) 'khai_chien' (điểm 0.98)
+[20:29:22] nếu 'xac_nhan': có
+[20:29:22]   tap (1011,1614) 'xac_nhan' (điểm 1.00)
+[20:29:23] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:29:52]   → 'khieu_chien_lai' (điểm 0.97)
+[20:29:52]   tap (717,2456) 'khieu_chien_lai' (điểm 0.97)
+[20:29:53] nghỉ 2.4s
+[20:29:55] Xong lượt 10 sau 34.6s
+[20:29:55] Tổng: 10 lượt, 5.2 phút.

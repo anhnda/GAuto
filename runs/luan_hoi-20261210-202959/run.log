@@ -1,0 +1,54 @@
+[20:29:59] Chạy 'luan_hoi' trên emulator-5554. Nhấn Ctrl+C để dừng.
+[20:29:59] === Lượt 1/10 ===
+[20:29:59] chờ 'khai_chien' (≤60s)
+[20:30:00]   thấy 'khai_chien' (điểm 0.94)
+[20:30:00]   tap (712,2469) 'khai_chien' (điểm 0.94)
+[20:30:01] nếu 'xac_nhan': có
+[20:30:01]   tap (1008,1605) 'xac_nhan' (điểm 1.00)
+[20:30:01] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:30:40]   → 'tiep_tuc' (điểm 0.98)
+[20:30:40]   tap (739,2451) 'tiep_tuc' (điểm 0.98)
+[20:30:41] nghỉ 2.0s
+[20:30:43] Xong lượt 1 sau 43.8s
+[20:30:43] === Lượt 2/10 ===
+[20:30:43] chờ 'khai_chien' (≤60s)
+[20:30:43]   thấy 'khai_chien' (điểm 0.95)
+[20:30:43]   tap (712,2469) 'khai_chien' (điểm 0.95)
+[20:30:44] nếu 'xac_nhan': có
+[20:30:44]   tap (1012,1614) 'xac_nhan' (điểm 1.00)
+[20:30:45] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:31:26]   → 'khieu_chien_lai' (điểm 0.97)
+[20:31:26]   tap (716,2460) 'khieu_chien_lai' (điểm 0.97)
+[20:31:27] nghỉ 1.6s
+[20:31:29] Xong lượt 2 sau 45.8s
+[20:31:29] === Lượt 3/10 ===
+[20:31:29] chờ 'khai_chien' (≤60s)
+[20:31:29]   thấy 'khai_chien' (điểm 0.96)
+[20:31:29]   tap (717,2465) 'khai_chien' (điểm 0.96)
+[20:31:30] nếu 'xac_nhan': có
+[20:31:30]   tap (1013,1612) 'xac_nhan' (điểm 1.00)
+[20:31:31] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:32:12]   → 'khieu_chien_lai' (điểm 0.99)
+[20:32:12]   tap (726,2456) 'khieu_chien_lai' (điểm 0.99)
+[20:32:13] nghỉ 2.4s
+[20:32:15] Xong lượt 3 sau 46.6s
+[20:32:15] === Lượt 4/10 ===
+[20:32:15] chờ 'khai_chien' (≤60s)
+[20:32:16]   thấy 'khai_chien' (điểm 0.99)
+[20:32:16]   tap (711,2470) 'khai_chien' (điểm 0.99)
+[20:32:17] nếu 'xac_nhan': có
+[20:32:17]   tap (1007,1610) 'xac_nhan' (điểm 1.00)
+[20:32:17] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:32:59]   → 'khieu_chien_lai' (điểm 0.98)
+[20:32:59]   tap (723,2465) 'khieu_chien_lai' (điểm 0.98)
+[20:32:59] nghỉ 2.2s
+[20:33:02] Xong lượt 4 sau 46.4s
+[20:33:02] === Lượt 5/10 ===
+[20:33:02] chờ 'khai_chien' (≤60s)
+[20:33:02]   thấy 'khai_chien' (điểm 0.97)
+[20:33:02]   tap (710,2463) 'khai_chien' (điểm 0.97)
+[20:33:03] nếu 'xac_nhan': có
+[20:33:03]   tap (1017,1614) 'xac_nhan' (điểm 1.00)
+[20:33:04] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:33:41] Đã dừng bằng Ctrl+C.
+[20:33:41] Tổng: 5 lượt, 3.7 phút.

@@ -1,0 +1,107 @@
+[20:17:22] Chạy 'luan_hoi' trên emulator-5554. Nhấn Ctrl+C để dừng.
+[20:17:22] === Lượt 1/1 ===
+[20:17:22] chờ 'khai_chien' (≤60s)
+[20:17:22]     khai_chien: 0.990 ✔
+[20:17:22]   thấy 'khai_chien' (điểm 0.99)
+[20:17:22]   tap (709,2462) 'khai_chien' (điểm 0.99)
+[20:17:23]     xac_nhan: 0.992 ✔
+[20:17:23] nếu 'xac_nhan': có
+[20:17:23]   tap (1018,1610) 'xac_nhan' (điểm 0.99)
+[20:17:24] chờ một trong [khieu_chien_lai, tiep_tuc] (≤300s)
+[20:17:24]     khieu_chien_lai: 0.461
+[20:17:24]     tiep_tuc: 0.534
+[20:17:25]     khieu_chien_lai: 0.474
+[20:17:25]     tiep_tuc: 0.538
+[20:17:25]     khieu_chien_lai: 0.492
+[20:17:25]     tiep_tuc: 0.540
+[20:17:26]     khieu_chien_lai: 0.505
+[20:17:26]     tiep_tuc: 0.545
+[20:17:26]     khieu_chien_lai: 0.511
+[20:17:26]     tiep_tuc: 0.548
+[20:17:26]     khieu_chien_lai: 0.509
+[20:17:26]     tiep_tuc: 0.537
+[20:17:27]     khieu_chien_lai: 0.500
+[20:17:27]     tiep_tuc: 0.522
+[20:17:27]     khieu_chien_lai: 0.492
+[20:17:27]     tiep_tuc: 0.512
+[20:17:28]     khieu_chien_lai: 0.494
+[20:17:28]     tiep_tuc: 0.499
+[20:17:28]     khieu_chien_lai: 0.500
+[20:17:28]     tiep_tuc: 0.488
+[20:17:29]     khieu_chien_lai: 0.504
+[20:17:29]     tiep_tuc: 0.489
+[20:17:29]     khieu_chien_lai: 0.500
+[20:17:29]     tiep_tuc: 0.492
+[20:17:29]     khieu_chien_lai: 0.500
+[20:17:29]     tiep_tuc: 0.504
+[20:17:30]     khieu_chien_lai: 0.495
+[20:17:30]     tiep_tuc: 0.514
+[20:17:30]     khieu_chien_lai: 0.493
+[20:17:30]     tiep_tuc: 0.522
+[20:17:31]     khieu_chien_lai: 0.492
+[20:17:31]     tiep_tuc: 0.523
+[20:17:31]     khieu_chien_lai: 0.492
+[20:17:31]     tiep_tuc: 0.516
+[20:17:32]     khieu_chien_lai: 0.490
+[20:17:32]     tiep_tuc: 0.517
+[20:17:32]     khieu_chien_lai: 0.366
+[20:17:32]     tiep_tuc: 0.454
+[20:17:32]     khieu_chien_lai: 0.488
+[20:17:32]     tiep_tuc: 0.518
+[20:17:33]     khieu_chien_lai: 0.481
+[20:17:33]     tiep_tuc: 0.508
+[20:17:33]     khieu_chien_lai: 0.493
+[20:17:33]     tiep_tuc: 0.501
+[20:17:34]     khieu_chien_lai: 0.504
+[20:17:34]     tiep_tuc: 0.505
+[20:17:34]     khieu_chien_lai: 0.498
+[20:17:34]     tiep_tuc: 0.515
+[20:17:34]     khieu_chien_lai: 0.484
+[20:17:34]     tiep_tuc: 0.519
+[20:17:35]     khieu_chien_lai: 0.476
+[20:17:35]     tiep_tuc: 0.531
+[20:17:35]     khieu_chien_lai: 0.488
+[20:17:35]     tiep_tuc: 0.531
+[20:17:36]     khieu_chien_lai: 0.501
+[20:17:36]     tiep_tuc: 0.536
+[20:17:36]     khieu_chien_lai: 0.502
+[20:17:36]     tiep_tuc: 0.538
+[20:17:36]     khieu_chien_lai: 0.495
+[20:17:37]     tiep_tuc: 0.528
+[20:17:37]     khieu_chien_lai: 0.484
+[20:17:37]     tiep_tuc: 0.512
+[20:17:37]     khieu_chien_lai: 0.477
+[20:17:37]     tiep_tuc: 0.501
+[20:17:38]     khieu_chien_lai: 0.482
+[20:17:38]     tiep_tuc: 0.497
+[20:17:38]     khieu_chien_lai: 0.481
+[20:17:38]     tiep_tuc: 0.488
+[20:17:39]     khieu_chien_lai: 0.436
+[20:17:39]     tiep_tuc: 0.487
+[20:17:39]     khieu_chien_lai: 0.480
+[20:17:39]     tiep_tuc: 0.519
+[20:17:39]     khieu_chien_lai: 0.502
+[20:17:39]     tiep_tuc: 0.505
+[20:17:40]     khieu_chien_lai: 0.512
+[20:17:40]     tiep_tuc: 0.511
+[20:17:40]     khieu_chien_lai: 0.514
+[20:17:40]     tiep_tuc: 0.511
+[20:17:41]     khieu_chien_lai: 0.515
+[20:17:41]     tiep_tuc: 0.511
+[20:17:41]     khieu_chien_lai: 0.512
+[20:17:41]     tiep_tuc: 0.509
+[20:17:41]     khieu_chien_lai: 0.510
+[20:17:41]     tiep_tuc: 0.509
+[20:17:42]     khieu_chien_lai: 0.405
+[20:17:42]     tiep_tuc: 0.515
+[20:17:42]     khieu_chien_lai: 0.326
+[20:17:42]     tiep_tuc: 0.392
+[20:17:43]     khieu_chien_lai: 0.296
+[20:17:43]     tiep_tuc: 0.356
+[20:17:43]     khieu_chien_lai: 0.724
+[20:17:43]     tiep_tuc: 0.982 ✔
+[20:17:43]   → 'tiep_tuc' (điểm 0.98)
+[20:17:43]   tap (738,2451) 'tiep_tuc' (điểm 0.98)
+[20:17:44] nghỉ 1.8s
+[20:17:46] Xong lượt 1 sau 23.9s
+[20:17:46] Tổng: 1 lượt, 0.4 phút.
